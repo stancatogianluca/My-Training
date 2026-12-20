@@ -9,12 +9,31 @@ let selectedDate=today();const db=()=>({...BASE,...state.foods}),dayIndex=date=>
 const ds=date=>(state.days[date]??={meals:{}}),mealData=(date,i)=>{const s=ds(date).meals[i],b=MENU[dayIndex(date)].meals[i];return s?{...s,items:(s.items||[]).map(x=>({...x}))}:{...b,items:b.items.map(x=>({...x})),done:false}};
 const macro=items=>{const o={kcal:0,proteine:0,carboidrati:0,grassi:0};items.forEach(x=>{const f=db()[x.name];if(!f)return;const q=x.unit==='pz'?(x.name==='Uova'?x.qty*55:x.qty):x.qty;['kcal','proteine','carboidrati','grassi'].forEach((k,i)=>o[k]+=f[i]*q/100)});return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Math.round(v)]))};
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(state));render()},fmt=n=>new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(n);
+let weeklyView=true;
 function render(){
- const root=$('dietContent');if(!root)return;const day=MENU[dayIndex(selectedDate)],meals=day.meals.map((_,i)=>mealData(selectedDate,i));
+ const root=$('dietContent');if(!root)return;
+ if(weeklyView){
+  let out='<div class="actions"><button id="showWeek">Menu settimanale</button><button id="showDiary" class="secondary">Diario giornaliero</button></div><p class="note">Piano completo dei 7 giorni. Le quantità sono quelle previste dal menu; puoi tornare al diario per segnare i pasti consumati e personalizzare le porzioni.</p>';
+  MENU.forEach(day=>{
+   let dayTotal={kcal:0,proteine:0,carboidrati:0,grassi:0};
+   out+='<article class="card"><div class="title"><h3>'+esc(day.name)+'</h3><span class="pill">'+esc(day.type)+'</span></div>';
+   day.meals.forEach(m=>{
+    const v=macro(m.items);Object.keys(dayTotal).forEach(k=>dayTotal[k]+=v[k]);
+    out+='<div class="week-meal"><div class="week-meal-head"><b>'+esc(m.time)+' · '+esc(m.name)+'</b><span>'+v.kcal+' kcal</span></div><ul>'+m.items.map(x=>'<li>'+esc(x.name)+' — <b>'+fmt(x.qty)+' '+esc(x.unit)+'</b></li>').join('')+'</ul></div>';
+   });
+   out+='<div class="note week-total">Totale indicativo: '+dayTotal.kcal+' kcal · P '+dayTotal.proteine+' g · C '+dayTotal.carboidrati+' g · G '+dayTotal.grassi+' g</div></article>';
+  });
+  out+='<p class="note">Valori nutrizionali stimati dal database: controlla le etichette dei prodotti. Il piano alimentare è indicativo e va concordato con il team nutrizionale.</p>';
+  root.innerHTML=out;
+  $('showWeek').onclick=()=>{weeklyView=true;render()};
+  $('showDiary').onclick=()=>{weeklyView=false;render()};
+  return;
+ }
+ const day=MENU[dayIndex(selectedDate)],meals=day.meals.map((_,i)=>mealData(selectedDate,i));
  const total={kcal:0,proteine:0,carboidrati:0,grassi:0},done={kcal:0,proteine:0,carboidrati:0,grassi:0};
  meals.forEach(m=>{const v=macro(m.items);Object.keys(total).forEach(k=>{total[k]+=v[k];if(m.done)done[k]+=v[k]})});
  const labels={kcal:'Calorie',proteine:'Proteine',carboidrati:'Carboidrati',grassi:'Grassi'};
- let html='<div class="card"><div class="title"><h2>Diario alimentare</h2><span class="pill">PIANO 7 GIORNI</span></div><label>Data</label><input id="dietDate" type="date" value="'+selectedDate+'"><p class="note">'+day.name+' · '+day.type+' · '+meals.filter(m=>m.done).length+'/'+meals.length+' pasti segnati</p><div class="grid three">';
+ let html='<div class="actions"><button id="showWeek" class="secondary">Menu settimanale</button><button id="showDiary">Diario giornaliero</button></div><div class="card"><div class="title"><h2>Diario alimentare</h2><span class="pill">PIANO 7 GIORNI</span></div><label>Data</label><input id="dietDate" type="date" value="'+selectedDate+'"><p class="note">'+day.name+' · '+day.type+' · '+meals.filter(m=>m.done).length+'/'+meals.length+' pasti segnati</p><div class="grid three">';
  Object.keys(total).forEach(k=>{html+='<div class="card"><div class="sub">'+labels[k]+'</div><div class="metric">'+fmt(total[k])+'<small>'+(k==='kcal'?' kcal':' g')+'</small></div><div class="sub">Obiettivo '+fmt(state.targets[k])+'</div></div>'});
  html+='</div><p class="note">Totale pianificato. Valori stimati dal database alimentare, da verificare con le etichette.</p></div><div class="card"><h3>Consumato oggi</h3>';
  Object.keys(done).forEach(k=>{const pct=Math.min(100,done[k]/Math.max(1,state.targets[k])*100);html+='<div class="diet-progress"><div><b>'+labels[k]+'</b><span>'+fmt(done[k])+' / '+fmt(state.targets[k])+' '+(k==='kcal'?'kcal':'g')+'</span></div><div class="progress"><span style="width:'+pct+'%"></span></div></div>'});
@@ -27,6 +46,7 @@ function render(){
  Object.keys(state.targets).forEach(k=>{html+='<div><label>'+labels[k]+' '+(k==='kcal'?'(kcal)':'(g)')+'</label><input type="number" min="0" step="1" id="target-'+k+'" value="'+state.targets[k]+'"></div>'});
  html+='</div><div class="actions"><button id="saveTargets">Salva obiettivi</button></div><p class="note">Obiettivi iniziali indicativi e modificabili. Con fibrosi cistica e CFRD, calorie e macronutrienti vanno concordati con il team nutrizionale. Nessun calcolo di insulina o Creon.</p></div>';
  root.innerHTML=html;
+ $('showWeek').onclick=()=>{weeklyView=true;render()};$('showDiary').onclick=()=>{weeklyView=false;render()};
  $('dietDate').onchange=e=>{if(e.target.value){selectedDate=e.target.value;render()}};
  root.querySelectorAll('[data-done]').forEach(el=>el.onchange=()=>{const i=+el.dataset.done,m=mealData(selectedDate,i);m.done=el.checked;ds(selectedDate).meals[i]=m;save()});
  root.querySelectorAll('[data-save-meal]').forEach(el=>el.onclick=()=>{const i=+el.dataset.saveMeal,m=mealData(selectedDate,i);m.items.forEach((x,j)=>{const q=root.querySelector('[data-qty="'+i+':'+j+'"]');if(q&&Number(q.value)>0)x.qty=Number(q.value)});ds(selectedDate).meals[i]=m;save()});
