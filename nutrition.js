@@ -56,5 +56,7 @@ function render(){
  $('saveTargets').onclick=()=>{Object.keys(state.targets).forEach(k=>state.targets[k]=Number($('target-'+k).value)||0);save()};
  $('foodList').textContent='Alimenti personalizzati: '+(Object.keys(state.foods).length?Object.keys(state.foods).join(' · '):'nessuno ancora');
 }
+
+window.getNutritionSummary=(date)=>{const meals=MENU[dayIndex(date)].meals.map((_,i)=>mealData(date,i));const planned={kcal:0,proteine:0,carboidrati:0,grassi:0},consumed={kcal:0,proteine:0,carboidrati:0,grassi:0};meals.forEach(m=>{const v=macro(m.items);Object.keys(planned).forEach(k=>{planned[k]+=v[k];if(m.done)consumed[k]+=v[k]})});return{planned,consumed,target:{...state.targets},doneMeals:meals.filter(m=>m.done).length}};
 window.renderDiet=render;document.addEventListener('DOMContentLoaded',()=>{if($('dietContent'))render()});
 })();
