@@ -1,1 +1,11 @@
-{"name":"My Training","short_name":"Training","description":"Diario personale di allenamenti","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#08111e","theme_color":"#08111e","lang":"it","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "My Fitness Journey",
+  "short_name": "My Fitness",
+  "description": "Diario personale di forza, gravel e progressi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b171d",
+  "theme_color": "#10242c",
+  "lang": "it"
+}
